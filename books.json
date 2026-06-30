@@ -1,0 +1,18 @@
+[
+    {
+        "book_id": "01",
+        "title": "Learn FastAPI",
+        "author": "Ahmad",
+        "available": true,
+        "category": "Computer Science",
+        "quantity": 3
+    },
+    {
+        "book_id": "02",
+        "title": "Learn Python",
+        "author": "Ali",
+        "available": true,
+        "category": "Computer Science",
+        "quantity": 3
+    }
+]
