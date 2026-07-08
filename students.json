@@ -2,57 +2,41 @@
     {
         "roll_number": "01",
         "name": "Ahmad",
-        "password": "ahmad123",
+        "password": "1234",
         "books_withdrawn": 0,
         "department": "Computer Science",
         "section": "A"
     },
     {
-        "roll_number": "03",
+        "roll_number": "02",
         "name": "Ali",
-        "password": "12345",
+        "password": "1234",
         "books_withdrawn": 0,
         "department": "Data Science",
         "section": "A"
+    },
+    {
+        "roll_number": "03",
+        "name": "Salman",
+        "password": "1234",
+        "books_withdrawn": 0,
+        "department": "Art",
+        "section": "B"
+    },
+    {
+        "roll_number": "Ali Raza",
+        "name": "s",
+        "password": "s",
+        "books_withdrawn": 0,
+        "department": "s",
+        "section": ""
     },
     {
         "roll_number": "04",
-        "name": "Rizwan",
-        "password": "12345",
+        "name": "Ali Raza",
+        "password": "1234",
         "books_withdrawn": 0,
         "department": "English",
-        "section": "B"
-    },
-    {
-        "roll_number": "02",
-        "name": "Salman",
-        "password": "12345",
-        "books_withdrawn": 0,
-        "department": "Data Science",
-        "section": "A"
-    },
-    {
-        "roll_number": "05",
-        "name": "Adeel",
-        "password": "12345",
-        "books_withdrawn": 0,
-        "department": "Art",
-        "section": "A"
-    },
-    {
-        "roll_number": "06",
-        "name": "Khuram",
-        "password": "12345",
-        "books_withdrawn": 0,
-        "department": "English",
-        "section": "B"
-    },
-    {
-        "roll_number": "07",
-        "name": "Rizwan",
-        "password": "12345",
-        "books_withdrawn": 0,
-        "department": "Art",
         "section": "A"
     }
 ]
