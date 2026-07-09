@@ -1,65 +1,86 @@
 from typing import Any
 
-from storage import load_data, save_data
+from base_controller import BaseController
+from constants import BOOKS_FILE
+from helpers import is_non_negative_integer, is_positive_integer, print_section, prompt_text
 
 
-class BookController:
+class BookController(BaseController):
     """Object-oriented controller for all book-related operations."""
 
-    def __init__(self, books_file: str = "books.json") -> None:
-        self.books_file = books_file
-        self.books = load_data(self.books_file)
+    def __init__(self, books_file: str = BOOKS_FILE) -> None:
+        super().__init__(books_file)
+        self.books = self._load_data()
 
     def refresh_books(self) -> None:
-        self.books = load_data(self.books_file)
+        self.books = self._load_data()
 
     def _save_books(self) -> None:
-        save_data(self.books_file, self.books)
+        self._save_data(self.books)
+
+    def _build_book_record(
+        self, book_id: str, title: str, author: str, category: str, quantity: int
+    ) -> dict[str, Any]:
+        return {
+            "book_id": book_id,
+            "title": title,
+            "author": author,
+            "category": category,
+            "quantity": quantity,
+            "available": quantity > 0,
+        }
+
+    def _book_status(self, book: dict[str, Any]) -> tuple[str, Any]:
+        quantity = book.get("quantity")
+        if quantity is None:
+            status = "Available" if book.get("available", True) else "Not Available"
+            return status, "Unknown"
+        status = "Available" if quantity > 0 else "Not Available"
+        return status, quantity
+
+    def _print_book_summary(self, book: dict[str, Any]) -> None:
+        status, quantity = self._book_status(book)
+        print(
+            f"ID: {book.get('book_id', '-')}, "
+            f"Title: {book.get('title', '-')}, "
+            f"Author: {book.get('author', '-')}, "
+            f"Category: {book.get('category', 'Unknown')}, "
+            f"Quantity: {quantity}, "
+            f"Status: {status}"
+        )
 
     def add_new_book(self) -> None:
         """Add a new book to the library."""
-        print("\n--- Add New Book ---")
-        book_id = input("Enter book ID: ").strip()
-        title = input("Enter book title: ").strip()
-        author = input("Enter book author: ").strip()
-        category = input("Enter book category: ").strip()
-        quantity_text = input("Enter book quantity: ").strip()
+        print_section("Add New Book")
+        book_id = prompt_text("Enter book ID: ")
+        title = prompt_text("Enter book title: ")
+        author = prompt_text("Enter book author: ")
+        category = prompt_text("Enter book category: ")
+        quantity_text = prompt_text("Enter book quantity: ")
 
         if not category:
             print("Book category is required.")
             return
-        if not quantity_text.isdigit():
-            print("Quantity must be a whole number.")
+        if not is_positive_integer(quantity_text):
+            print("Quantity must be a positive whole number.")
             return
 
         quantity = int(quantity_text)
-        if quantity < 1:
-            print("Quantity must be at least 1.")
-            return
-        if any(book["book_id"] == book_id for book in self.books):
+        if self._find_record(self.books, "book_id", book_id) is not None:
             print("A book with this ID already exists.")
             return
 
-        self.books.append(
-            {
-                "book_id": book_id,
-                "title": title,
-                "author": author,
-                "category": category,
-                "quantity": quantity,
-                "available": quantity > 0,
-            }
-        )
+        self.books.append(self._build_book_record(book_id, title, author, category, quantity))
         self._save_books()
         print(f"Book '{title}' added successfully!")
 
     def remove_book(self) -> None:
         """Remove a book from the library by its ID."""
-        print("\n--- Remove Book ---")
-        book_id = input("Enter book ID to remove: ").strip()
+        print_section("Remove Book")
+        book_id = prompt_text("Enter book ID to remove: ")
 
-        remaining_books = [book for book in self.books if book.get("book_id") != book_id]
-        if len(remaining_books) == len(self.books):
+        remaining_books, removed = self._remove_record(self.books, "book_id", book_id)
+        if not removed:
             print("No book found with that ID.")
             return
 
@@ -71,16 +92,16 @@ class BookController:
         """Update a book's title, author, category, or quantity."""
         self.refresh_books()
 
-        print("\n--- Update Book ---")
-        book_id = input("Enter book ID to update: ").strip()
+        print_section("Update Book")
+        book_id = prompt_text("Enter book ID to update: ")
 
         for book in self.books:
             if book.get("book_id") == book_id:
                 print(f"Found book: {book.get('title', 'Unknown')} by {book.get('author', 'Unknown')}")
-                new_title = input("New title (leave blank to keep): ").strip()
-                new_author = input("New author (leave blank to keep): ").strip()
-                new_category = input("New category (leave blank to keep): ").strip()
-                new_quantity = input("New quantity (leave blank to keep): ").strip()
+                new_title = prompt_text("New title (leave blank to keep): ")
+                new_author = prompt_text("New author (leave blank to keep): ")
+                new_category = prompt_text("New category (leave blank to keep): ")
+                new_quantity = prompt_text("New quantity (leave blank to keep): ")
 
                 if new_title:
                     book["title"] = new_title
@@ -89,13 +110,10 @@ class BookController:
                 if new_category:
                     book["category"] = new_category
                 if new_quantity:
-                    if not new_quantity.isdigit():
-                        print("Quantity must be a whole number. Update cancelled.")
+                    if not is_non_negative_integer(new_quantity):
+                        print("Quantity must be a non-negative whole number. Update cancelled.")
                         return
                     quantity = int(new_quantity)
-                    if quantity < 0:
-                        print("Quantity cannot be negative. Update cancelled.")
-                        return
                     book["quantity"] = quantity
                     book["available"] = quantity > 0
 
@@ -109,40 +127,25 @@ class BookController:
         """Display all books in the library with their details."""
         self.refresh_books()
 
-        print("\n--- All Books in Library ---")
+        print_section("All Books in Library")
         if not self.books:
             print("No books available in the library.")
             return
 
         for book in self.books:
-            quantity = book.get("quantity")
-            if quantity is None:
-                status = "Available" if book.get("available", True) else "Not Available"
-                quantity_display = "Unknown"
-            else:
-                status = "Available" if quantity > 0 else "Not Available"
-                quantity_display = quantity
-
-            print(
-                f"ID: {book.get('book_id', '-')}, "
-                f"Title: {book.get('title', '-')}, "
-                f"Author: {book.get('author', '-')}, "
-                f"Category: {book.get('category', 'Unknown')}, "
-                f"Quantity: {quantity_display}, "
-                f"Status: {status}"
-            )
+            self._print_book_summary(book)
 
     def search_book(self) -> None:
         """Search for a book by title/ID or by category."""
         self.refresh_books()
 
-        print("\n--- Search for a Book ---")
+        print_section("Search for a Book")
         print("1. Search by Title / ID")
         print("2. Search by Category")
-        choice = input("Choose search type: ").strip()
+        choice = prompt_text("Choose search type: ")
 
         if choice == "1":
-            search_term = input("Enter book title or ID to search: ").strip().lower()
+            search_term = prompt_text("Enter book title or ID to search: ").lower()
             if not search_term:
                 print("Please enter a search term.")
                 return
@@ -157,21 +160,12 @@ class BookController:
             print("\n--- Search Results ---")
             if found_books:
                 for book in found_books:
-                    quantity = book.get("quantity")
-                    status = "Available" if quantity is None or quantity > 0 else "Not Available"
-                    print(
-                        f"ID: {book.get('book_id', '-')}, "
-                        f"Title: {book.get('title', '-')}, "
-                        f"Author: {book.get('author', '-')}, "
-                        f"Category: {book.get('category', 'Unknown')}, "
-                        f"Quantity: {quantity if quantity is not None else 'Unknown'}, "
-                        f"Status: {status}"
-                    )
+                    self._print_book_summary(book)
             else:
                 print("No books found matching that search term.")
 
         elif choice == "2":
-            category_search = input("Enter category to search: ").strip().lower()
+            category_search = prompt_text("Enter category to search: ").lower()
             if not category_search:
                 print("Please enter a category.")
                 return
@@ -183,12 +177,7 @@ class BookController:
             print("\n--- Category Search Results ---")
             if found_books:
                 for book in found_books:
-                    quantity = book.get("quantity", 0)
-                    print(
-                        f"Title: {book.get('title', '-')}, "
-                        f"Author: {book.get('author', '-')}, "
-                        f"Available quantity: {quantity}"
-                    )
+                    self._print_book_summary(book)
             else:
                 print("No books found in this category.")
 
